@@ -1,6 +1,6 @@
 /** Clone a private GitHub repository using a token passed only to one command. */
-import { Sandbox } from "createos-sandbox-sdk";
-import { cloneScript, repositoryUrl } from "./clone.ts";
+import { CreateosSandboxClient } from "createos-sandbox-sdk";
+import { cloneScript, repositoryUrl, requireHttpsApiUrl, requireCommandSuccess } from "./clone.ts";
 
 const repo = repositoryUrl(process.env.GIT_REPO_URL ?? "");
 const token = process.env.GIT_ACCESS_TOKEN;
@@ -8,7 +8,9 @@ if (!token || /[\r\n]/.test(token)) {
   throw new Error("Set GIT_ACCESS_TOKEN to a single-line GitHub token with repository read access");
 }
 
-const sandbox = await Sandbox.create({
+const client = new CreateosSandboxClient();
+requireHttpsApiUrl(client.baseUrl);
+const sandbox = await client.createSandbox({
   shape: "s-1vcpu-1gb",
   rootfs: "devbox:1",
   labels: { example: "private-git-repository" },
@@ -26,7 +28,7 @@ try {
     ],
     { timeoutMs: 180_000 },
   );
-  if (setup.result.exit_code !== 0) throw new Error("Could not install Git prerequisites");
+  requireCommandSuccess(setup.result);
 
   const cloned = await sandbox.runCommand(
     "sh",
@@ -37,9 +39,7 @@ try {
     },
   );
   // Avoid printing raw Git output or API error bodies from a credentialed command.
-  if (cloned.result.exit_code !== 0) {
-    throw new Error("Clone failed; check repository access, URL, and token expiry");
-  }
+  requireCommandSuccess(cloned.result);
   console.log("Private repository cloned into /workspace/repo");
   // Run subsequent build or analysis commands here, without the token.
 } catch {

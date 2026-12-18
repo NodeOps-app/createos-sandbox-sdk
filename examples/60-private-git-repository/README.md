@@ -1,7 +1,7 @@
 # 60 - Clone a private Git repository
 
 Clone a private GitHub repository inside a CreateOS sandbox using the existing
-`Sandbox.create()` and `runCommand()` APIs. No SDK API changes are required.
+`CreateosSandboxClient.createSandbox()` and `runCommand()` APIs. No SDK API changes are required.
 
 From the SDK repository root:
 
@@ -37,3 +37,7 @@ the token. This example does not initialize submodules or download Git LFS objec
 
 Requires a private repository token, so it is excluded from the nightly examples
 workflow. Typechecking and offline credential-flow tests do not require a token.
+
+The CreateOS API endpoint must use HTTPS; HTTP overrides are rejected before
+creating a sandbox or sending credentials. Empty repositories and dot-prefixed
+repository names such as `.github-private` are supported.

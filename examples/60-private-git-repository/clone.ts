@@ -1,14 +1,30 @@
 /** Accept only credential-free GitHub HTTPS clone URLs. */
 export function repositoryUrl(value: string): string {
-  if (!/^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\.git)?$/.test(value)) {
-    throw new Error(
-      "GIT_REPO_URL must be https://github.com/OWNER/REPO.git without credentials or query parameters",
-    );
+  if (
+    !/^https:\/\/github\.com\/[A-Za-z0-9_-][A-Za-z0-9_.-]*\/[A-Za-z0-9_.-]+$/.test(value) ||
+    /[\r\n]/.test(value)
+  ) {
+    throw new Error("GIT_REPO_URL must be a credential-free GitHub HTTPS repository URL");
   }
-  if (value.split("/").some((part) => part === "." || part === "..")) {
+  const name = value.slice(value.lastIndexOf("/") + 1).replace(/\.git$/, "");
+  if (["", ".", ".."].includes(name)) {
     throw new Error("GIT_REPO_URL must name a GitHub repository");
   }
   return value.endsWith(".git") ? value : `${value}.git`;
+}
+
+/** Refuse to transmit CreateOS or GitHub credentials over an HTTP API endpoint. */
+export function requireHttpsApiUrl(value: string): void {
+  if (new URL(value).protocol !== "https:") {
+    throw new Error("This credentialed example requires an HTTPS CreateOS API URL");
+  }
+}
+
+/** Agent startup errors are failures even when an exit code defaults to zero. */
+export function requireCommandSuccess(result: { exit_code?: number; error?: string }): void {
+  if (result.exit_code !== 0 || result.error) {
+    throw new Error("Sandbox command failed");
+  }
 }
 
 // The token arrives on stdin, never in arguments or the saved origin URL.
@@ -36,5 +52,4 @@ export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null LC_ALL=C
 mkdir -p "$(dirname "$2")"
 git -c credential.helper= -c http.followRedirects=false clone --depth=1 -- "$1" "$2"
 unset GIT_ACCESS_TOKEN
-git -C "$2" rev-parse HEAD
 `;
