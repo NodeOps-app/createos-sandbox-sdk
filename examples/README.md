@@ -83,6 +83,7 @@ bun 01-hello-world/index.ts
 | 57 | [57-sandbox-access-token](57-sandbox-access-token/) | Delegate one sandbox to a worker, inspect and rotate its token, then revoke it. | createSandbox, createAccessToken, withAccessToken, runCommand, getAccessToken, rotateAccessToken, disableAccessToken, destroy | — |
 | 58 | [58-reusable-snapshots](58-reusable-snapshots/) | Capture a reusable disk snapshot, wait until it is ready, and restore a new sandbox from it. | createSandbox, createSnapshot, snapshots.get, snapshots.delete, destroy | — |
 | 59 | [59-checkpoints](59-checkpoints/) | Checkpoint one sandbox directory, modify it, then restore its previous contents. | createSandbox, checkpoints.create, checkpoints.list, checkpoints.restore, checkpoints.delete, destroy | — |
+| 60 | [60-private-git-repository](60-private-git-repository/) | Shallow-clone a private GitHub repository with command-scoped credentials and automatic cleanup. | createSandbox, runCommand, destroy | extra |
 
 Setup `extra` = needs an external service or extra secrets; excluded from CI.
 
@@ -108,6 +109,7 @@ Setup `extra` = needs an external service or extra secrets; excluded from CI.
 - **54 managed-process-lifecycle** — **needs extra setup** — Needs a control plane with managed process API support.
 - **55 desktop-vnc-connect** — **needs extra setup** — Needs desktop:1 and a control plane with computer/VNC API support.
 - **56 remote-code-execution** — **needs extra setup** — Needs language runtimes available in devbox:1 and a control plane with exec stdin support.
+- **60 private-git-repository** — **needs extra setup** — external service or extra secrets required.
 
 <!-- END GENERATED: examples -->
 
