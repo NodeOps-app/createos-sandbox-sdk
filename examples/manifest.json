@@ -1072,6 +1072,24 @@
       "entry": "index.ts",
       "ci": true,
       "status": "stable"
+    },
+    {
+      "id": "60",
+      "slug": "private-git-repository",
+      "dir": "60-private-git-repository",
+      "title": "Clone a private Git repository",
+      "summary": "Shallow-clone a private GitHub repository with command-scoped credentials and automatic cleanup.",
+      "primitives": ["createSandbox", "runCommand", "destroy"],
+      "deps": [],
+      "env": [
+        "CREATEOS_SANDBOX_API_KEY",
+        "CREATEOS_SANDBOX_BASE_URL",
+        "GIT_REPO_URL",
+        "GIT_ACCESS_TOKEN"
+      ],
+      "entry": "index.ts",
+      "ci": false,
+      "status": "requires-private-repository-token"
     }
   ]
 }
