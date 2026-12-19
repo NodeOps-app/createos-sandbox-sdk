@@ -31,8 +31,8 @@ storage are disabled. The temporary helper is deleted on command exit.
 
 Initialization uses a shallow depth of one by default, supports empty repositories
 and dot-prefixed names, and does not initialize submodules or Git LFS. The checkout
-path is `/workspace/repo`; use explicit paths or a managed process's `cwd` for
-commands that work in the checkout.
+path is `/workspace/repo`, which becomes the default working directory for
+commands, streams, and managed processes created through the returned handle.
 
 If initialization fails, the SDK attempts to destroy the newly created sandbox.
 Its error includes the sandbox ID and whether cleanup failed, without raw Git
