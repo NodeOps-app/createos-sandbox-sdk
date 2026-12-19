@@ -1,4 +1,4 @@
-import { CreateosSandboxError } from "./errors.js";
+import { CreateosSandboxError, CreateosSandboxTimeoutError } from "./errors.js";
 import type { Sandbox } from "./sandbox.js";
 import type { GitSource, RequestOptions } from "./types.js";
 
@@ -28,6 +28,9 @@ export function prepareGitSource(source: GitSource, baseUrl: string): PreparedGi
   if (
     url.protocol !== "https:" ||
     !url.hostname ||
+    !!url.username ||
+    !!url.password ||
+    source.url.includes("\\") ||
     source.url.split("/")[2]?.includes("@") ||
     source.url.includes("?") ||
     source.url.includes("#")
@@ -83,8 +86,8 @@ trap 'exit 143' TERM
 cat > "$helper_dir/askpass" <<'ASKPASS'
 #!/bin/sh
 case "$1" in
-  *Username*) printf '%s\n' "$CREATEOS_GIT_USERNAME" ;;
-  *Password*) printf '%s\n' "$CREATEOS_GIT_PASSWORD" ;;
+  'Username for '*) printf '%s\n' "$CREATEOS_GIT_USERNAME" ;;
+  'Password for '*) printf '%s\n' "$CREATEOS_GIT_PASSWORD" ;;
   *) exit 1 ;;
 esac
 ASKPASS
@@ -116,15 +119,17 @@ export async function initializeGitSource(
       },
     );
     if (cloned.result.exit_code !== 0 || cloned.result.error) throw new Error("Git clone failed");
-  } catch {
+  } catch (error) {
     let cleanupFailed = false;
     try {
       await sandbox.destroy({ timeoutMs: 30_000, retry: false });
     } catch {
       cleanupFailed = true;
     }
-    throw new CreateosSandboxError(
-      `Git source initialization failed for sandbox ${sandbox.id}; ${cleanupFailed ? "cleanup failed, destroy it manually" : "sandbox destruction requested"}. Check Git, CA certificates, and repository access.`,
-    );
+    const message = `Git source initialization failed for sandbox ${sandbox.id}; ${cleanupFailed ? "cleanup failed, destroy it manually" : "sandbox destruction requested"}. Check Git, CA certificates, and repository access.`;
+    if (options.signal?.aborted) throw new DOMException(message, "AbortError");
+    if (error instanceof CreateosSandboxTimeoutError)
+      throw new CreateosSandboxTimeoutError(message);
+    throw new CreateosSandboxError(message);
   }
 }

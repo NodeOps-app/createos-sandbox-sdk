@@ -10,6 +10,6 @@ export function commandInDirectory(
   if (!cmd || cmd.startsWith("-")) throw new TypeError("Invalid command executable");
   return {
     cmd: "sh",
-    args: ["-c", 'cd -- "$1" && shift && exec "$@"', "createos-cwd", cwd, cmd, ...args],
+    args: ["-c", 'cd -P -- "$1" && shift && exec "$@"', "createos-cwd", cwd, cmd, ...args],
   };
 }

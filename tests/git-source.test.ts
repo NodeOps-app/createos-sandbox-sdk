@@ -194,7 +194,7 @@ describe("create-time Git sources", () => {
       expect(spawnSync(realGit, ["init", "--bare", "--quiet", remote]).status).toBe(0);
       await writeFile(
         join(dir, "git"),
-        '#!/bin/sh\nset -eu\ntest "$6" = "--depth=3"\ntest "$("$GIT_ASKPASS" Username:)" = x-access-token\ntest "$("$GIT_ASKPASS" Password:)" = "$EXPECTED_PASSWORD"\n! grep -F "$EXPECTED_PASSWORD" "$GIT_ASKPASS"\nprintf "%s" "$GIT_ASKPASS" > "$HELPER_PATH"\nif [ "$CLONE_EXIT" != 0 ]; then exit "$CLONE_EXIT"; fi\n"$REAL_GIT" clone --depth=1 -- "$EMPTY_REMOTE" "$9"\n',
+        '#!/bin/sh\nset -eu\ntest "$6" = "--depth=3"\ntest "$("$GIT_ASKPASS" "Username for test:")" = x-access-token\ntest "$("$GIT_ASKPASS" "Password for test:")" = "$EXPECTED_PASSWORD"\n! grep -F "$EXPECTED_PASSWORD" "$GIT_ASKPASS"\nprintf "%s" "$GIT_ASKPASS" > "$HELPER_PATH"\nif [ "$CLONE_EXIT" != 0 ]; then exit "$CLONE_EXIT"; fi\n"$REAL_GIT" clone --depth=1 -- "$EMPTY_REMOTE" "$9"\n',
         { mode: 0o700 },
       );
       const checkout = join(dir, "repo");
@@ -224,4 +224,127 @@ describe("create-time Git sources", () => {
       await rm(dir, { recursive: true, force: true });
     }
   });
+});
+
+test("normalized URL credentials are rejected before allocation", async () => {
+  let calls = 0;
+  const client = makeClient(() => {
+    calls++;
+    return Promise.resolve(success(CREATE_RESPONSE));
+  });
+  for (const url of [
+    "https:////offline-user:offline-pass@git.example.test/repo.git",
+    String.raw`https:\offline-user:offline-pass@git.example.test/repo.git`,
+    "https://offline-user@git.example.test/repo.git",
+  ]) {
+    await expect(client.createSandbox({ source: { type: "git", url } })).rejects.toThrow();
+  }
+  expect(calls).toBe(0);
+});
+
+test("actual askpass helper uses prompt prefixes even when the login or host contains Username", async () => {
+  let script = "";
+  const client = makeClient((url, init) => {
+    if (String(url).endsWith("/exec")) {
+      script = JSON.parse(String(init.body)).args[1];
+      return Promise.resolve(success(cloneOK));
+    }
+    return Promise.resolve(success(CREATE_RESPONSE));
+  });
+  await client.createSandbox({ source });
+  const helper = script.split("<<'ASKPASS'\n")[1]!.split("\nASKPASS")[0]!;
+  for (const [prompt, answer] of [
+    ["Username for 'https://Username.example.test':", "UsernameBot"],
+    ["Password for 'https://UsernameBot@Username.example.test':", password],
+  ]) {
+    const result = spawnSync("sh", ["-c", helper, "askpass-test", prompt!], {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        CREATEOS_GIT_USERNAME: "UsernameBot",
+        CREATEOS_GIT_PASSWORD: password,
+      },
+    });
+    expect(result.status).toBe(0);
+    expect(result.stdout.trim()).toBe(answer!);
+  }
+  const unexpected = spawnSync(
+    "sh",
+    ["-c", helper, "askpass-test", "Unexpected Username Password"],
+    { encoding: "utf8" },
+  );
+  expect(unexpected.status).not.toBe(0);
+  expect(unexpected.stdout).toBe("");
+});
+
+test("clone timeout honors per-call and explicit client settings, including zero", async () => {
+  for (const factory of ["client", "static"]) {
+    for (const [clientTimeout, callTimeout, expectedSignal] of [
+      [0, undefined, false],
+      [1000, undefined, true],
+      [0, 1000, true],
+      [1000, 0, false],
+      [undefined, undefined, true],
+    ] as const) {
+      let sawClone = false;
+      const config = {
+        apiKey: "offline",
+        baseUrl: "https://api.example.test",
+        ...(clientTimeout === undefined ? {} : { timeoutMs: clientTimeout }),
+        fetch: ((url, init) => {
+          if (String(url).endsWith("/exec")) {
+            sawClone = true;
+            expect(init!.signal !== undefined).toBe(expectedSignal);
+            return Promise.resolve(success(cloneOK));
+          }
+          return Promise.resolve(success(CREATE_RESPONSE));
+        }) as typeof fetch,
+      };
+      const options = callTimeout === undefined ? {} : { timeoutMs: callTimeout };
+      if (factory === "client")
+        await new (
+          await import("../src/client.ts")
+        ).CreateosSandboxClient(config).createSandbox({ source }, options);
+      else await Sandbox.create({ source }, { ...config, ...options });
+      expect(sawClone).toBe(true);
+    }
+  }
+});
+
+test("clone timeouts and aborts keep their public types and fresh cleanup without credentialed causes", async () => {
+  for (const kind of ["timeout", "cancel"]) {
+    const controller = new AbortController();
+    let deleted = false;
+    const client = makeClient(
+      (url, init) => {
+        if (init.method === "DELETE") {
+          deleted = true;
+          expect(init.signal?.aborted).toBe(false);
+          return Promise.resolve(success({ status: "destroyed" }));
+        }
+        if (!String(url).endsWith("/exec")) return Promise.resolve(success(CREATE_RESPONSE));
+        return new Promise((_resolve, reject) => {
+          init.signal!.addEventListener("abort", () => reject(new Error(password)), { once: true });
+          if (kind === "cancel") queueMicrotask(() => controller.abort(new Error(password)));
+        });
+      },
+      { timeoutMs: kind === "timeout" ? 10 : 0 },
+    );
+    let caught: unknown;
+    try {
+      await client.createSandbox({ source }, { signal: controller.signal, retry: false });
+    } catch (error) {
+      caught = error;
+    }
+    const { CreateosSandboxTimeoutError } = await import("../src/errors.ts");
+    if (kind === "timeout") expect(caught).toBeInstanceOf(CreateosSandboxTimeoutError);
+    else {
+      expect(caught).toBeInstanceOf(DOMException);
+      expect((caught as DOMException).name).toBe("AbortError");
+    }
+    expect(deleted).toBe(true);
+    expect(String(caught)).toContain("sb_1");
+    expect(String(caught)).not.toContain(password);
+    expect((caught as Error).cause).toBeUndefined();
+  }
 });

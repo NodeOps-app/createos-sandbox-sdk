@@ -34,6 +34,13 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Reusable disk and full snapshot create, get, list, iterate, and delete operations,
   plus sandbox restoration through `CreateSandboxRequest.snapshot_id`.
 
+### Fixed
+
+- Validate parsed Git URL credentials, anchor Git credential prompts, and resolve
+  working directories physically through symlinks.
+- Honor explicit client clone deadlines, preserve sanitized timeout and abort
+  error types after cleanup, and reject API redirects.
+
 ### Changed
 
 - Set the next package version and default user agent to `0.9.0`.

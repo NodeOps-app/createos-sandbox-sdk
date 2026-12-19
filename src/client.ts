@@ -464,6 +464,7 @@ export class SnapshotsApi {
  * const sandbox = await box.createSandbox({ shape: "s-1vcpu-256mb", rootfs: "devbox:1" });
  */
 export class CreateosSandboxClient {
+  readonly #gitSourceTimeoutMs: number;
   /** Low-level transport. An escape hatch for requests the SDK does not model. */
   readonly http: CreateosSandboxHttp;
   /** Template (custom rootfs) operations. */
@@ -476,6 +477,7 @@ export class CreateosSandboxClient {
   readonly snapshots: SnapshotsApi;
 
   constructor(options: CreateosSandboxClientOptions = {}) {
+    this.#gitSourceTimeoutMs = options.timeoutMs ?? 180_000;
     this.http = new CreateosSandboxHttp(resolveConfig(options));
     this.templates = new TemplatesApi(this.http);
     this.networks = new NetworksApi(this.http);
@@ -682,7 +684,10 @@ export class CreateosSandboxClient {
     };
     const sandbox = new Sandbox(this.http, seeded);
     if (gitSource) {
-      await initializeGitSource(sandbox, gitSource, reqOptions);
+      await initializeGitSource(sandbox, gitSource, {
+        ...reqOptions,
+        timeoutMs: reqOptions.timeoutMs ?? this.#gitSourceTimeoutMs,
+      });
       return new Sandbox(this.http, seeded, "/workspace/repo");
     }
     return sandbox;

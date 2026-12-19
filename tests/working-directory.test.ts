@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mkdtempSync, mkdirSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, symlinkSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -108,11 +108,30 @@ test("real shell keeps cwd, argv, stdin, env, and exit status intact without eva
       env: { ...process.env, TEST: "environment value" },
     });
     expect(result.status).toBe(7);
-    expect(result.stdout).toBe(`${directory}\n${arg}\nenvironment value\nstdin value`);
+    expect(result.stdout).toBe(
+      `${realpathSync(directory)}\n${arg}\nenvironment value\nstdin value`,
+    );
     const missing = commandInDirectory("printf", ["SHOULD_NOT_RUN"], join(root, "missing"));
     const failed = spawnSync(missing.cmd, missing.args, { encoding: "utf8" });
     expect(failed.status).not.toBe(0);
     expect(failed.stdout).toBe("");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("directory overrides follow symlinks before parent traversal", () => {
+  const root = mkdtempSync(join(tmpdir(), "createos-symlink-"));
+  try {
+    const physical = join(root, "physical");
+    mkdirSync(join(physical, "child"), { recursive: true });
+    const lexical = join(root, "lexical");
+    mkdirSync(lexical);
+    symlinkSync(join(physical, "child"), join(lexical, "link"));
+    const command = commandInDirectory("pwd", ["-P"], join(lexical, "link") + "/..");
+    const result = spawnSync(command.cmd, command.args, { encoding: "utf8" });
+    expect(result.status).toBe(0);
+    expect(result.stdout.trim()).toBe(realpathSync(physical));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
