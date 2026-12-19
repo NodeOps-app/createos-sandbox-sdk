@@ -681,7 +681,10 @@ export class CreateosSandboxClient {
       ingress_enabled: request.ingress_enabled ?? false,
     };
     const sandbox = new Sandbox(this.http, seeded);
-    if (gitSource) await initializeGitSource(sandbox, gitSource, reqOptions);
+    if (gitSource) {
+      await initializeGitSource(sandbox, gitSource, reqOptions);
+      return new Sandbox(this.http, seeded, "/workspace/repo");
+    }
     return sandbox;
   }
 

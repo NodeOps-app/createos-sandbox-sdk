@@ -100,6 +100,7 @@ describe("create-time Git sources", () => {
     });
     const sandbox = await client.createSandbox({ shape: "s", source });
     expect(sandbox.id).toBe("sb_1");
+    expect(sandbox.workdir).toBe("/workspace/repo");
     expect(calls).toHaveLength(2);
     expect(calls[0]?.body).toEqual({ shape: "s" });
     expect(JSON.stringify(calls[0])).not.toContain(password);

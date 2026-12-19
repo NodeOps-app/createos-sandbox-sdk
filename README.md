@@ -208,3 +208,9 @@ await sandbox.destroy();
 Requires the upcoming `0.9.0` SDK release; until it is published, use the source
 checkout. See the [runnable example](examples/60-private-git-repository/README.md) for setup, credential handling, and
 cleanup. Omit credentials for public HTTPS repositories.
+
+Sandboxes created from a Git source default commands, streams, and managed
+processes to `/workspace/repo`. A per-command absolute working directory
+overrides this default for that call. The default belongs to the SDK handle,
+is preserved by delegated handles and forks, and is not restored when connecting
+to an existing sandbox by ID. File-transfer paths keep their existing behavior.

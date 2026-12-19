@@ -570,6 +570,8 @@ export interface ExecStreamFrame {
 
 /** Per-call options for `Sandbox.runCommand` / `Sandbox.streamCommand`. */
 export interface ExecOptions extends RequestOptions {
+  /** SDK-only absolute working directory; overrides the source handle default. */
+  cwd?: string;
   /** Optional stdin passed to the process. Empty string means `/dev/null`. */
   stdin?: string;
   /** Per-command env overrides. Keys must be declared in sandbox `envs` at creation/fork time. */

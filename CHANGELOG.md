@@ -20,6 +20,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Default source-created handles to `/workspace/repo` for buffered commands,
+  streams, and managed processes; add SDK-side per-command directory overrides.
 - Add create-time Git sources with credential-safe cloning and cleanup on initialization
   failure. Prepare the `0.9.0` minor release.
 - Optional sandbox expiry through `CreateSandboxRequest.timeout_minutes`, with

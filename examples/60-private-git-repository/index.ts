@@ -16,7 +16,15 @@ const sandbox = await Sandbox.create({
 console.log(`created: ${sandbox.id}`);
 
 try {
-  const result = await sandbox.runCommand("git", ["-C", "/workspace/repo", "status", "--short"]);
+  // Commands default to /workspace/repo; an override applies only to this call.
+  const location = await sandbox.runCommand("pwd", [], { cwd: "/tmp" });
+  if (
+    location.result.exit_code !== 0 ||
+    location.result.error ||
+    location.result.stdout.trim() !== "/tmp"
+  )
+    throw new Error("Working directory override failed");
+  const result = await sandbox.runCommand("git", ["status", "--short"]);
   if (result.result.exit_code !== 0 || result.result.error)
     throw new Error("Repository inspection failed");
   console.log("Private repository cloned into /workspace/repo");
