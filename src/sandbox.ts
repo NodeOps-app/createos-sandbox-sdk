@@ -1,3 +1,4 @@
+import { commandInDirectory } from "./working-directory.js";
 // The Sandbox handle: a stateful object returned by CreateosSandboxClient that owns a
 // sandbox id and exposes lifecycle, command, file and network operations.
 
@@ -224,7 +225,11 @@ export class SandboxProcesses {
   readonly #http: CreateosSandboxHttp;
   readonly #sandboxId: string;
 
-  constructor(http: CreateosSandboxHttp, sandboxId: string) {
+  constructor(
+    http: CreateosSandboxHttp,
+    sandboxId: string,
+    readonly workdir?: string,
+  ) {
     this.#http = http;
     this.#sandboxId = sandboxId;
   }
@@ -240,7 +245,7 @@ export class SandboxProcesses {
   ): Promise<ManagedProcess> {
     return this.#http.request<ManagedProcess>("POST", this.#path(), {
       ...options,
-      body: request,
+      body: { ...request, cwd: request.cwd ?? this.workdir },
     });
   }
 
@@ -820,11 +825,15 @@ export class Sandbox {
   readonly #http: CreateosSandboxHttp;
   #data: SandboxView;
 
-  constructor(http: CreateosSandboxHttp, view: SandboxView) {
+  constructor(
+    http: CreateosSandboxHttp,
+    view: SandboxView,
+    readonly workdir?: string,
+  ) {
     this.#http = http;
     this.#data = view;
     this.files = new SandboxFiles(http, view.id);
-    this.processes = new SandboxProcesses(http, view.id);
+    this.processes = new SandboxProcesses(http, view.id, workdir);
     this.computer = new SandboxComputer(http, view.id);
     this.checkpoints = new SandboxCheckpoints(http, view.id);
   }
@@ -840,7 +849,7 @@ export class Sandbox {
     if (!apiKey) {
       throw new CreateosSandboxError("Sandbox access token must not be empty.");
     }
-    return new Sandbox(this.#http.withApiKey(apiKey), { ...this.#data });
+    return new Sandbox(this.#http.withApiKey(apiKey), { ...this.#data }, this.workdir);
   }
 
   /** Creates a delegated access token. The plaintext token is returned only once. */
@@ -1004,10 +1013,11 @@ export class Sandbox {
     args: string[] = [],
     options: ExecOptions = {},
   ): Promise<ExecResponse> {
-    const { stdin, env, ...requestOptions } = options;
+    const { stdin, env, cwd, ...requestOptions } = options;
+    const command = commandInDirectory(cmd, args, cwd ?? this.workdir);
     return this.#http.request<ExecResponse>("POST", this.#path("/exec"), {
       ...requestOptions,
-      body: { cmd, args, stdin, env },
+      body: { ...command, stdin, env },
     });
   }
 
@@ -1033,11 +1043,12 @@ export class Sandbox {
     args: string[] = [],
     options: ExecOptions = {},
   ): AsyncGenerator<ExecStreamEvent> {
-    const { stdin, env, ...requestOptions } = options;
+    const { stdin, env, cwd, ...requestOptions } = options;
+    const command = commandInDirectory(cmd, args, cwd ?? this.workdir);
     const frames = this.#http.stream<ExecStreamFrame>("POST", this.#path("/exec"), {
       ...requestOptions,
       query: { stream: true },
-      body: { cmd, args, stdin, env, stream: true },
+      body: { ...command, stdin, env, stream: true },
     });
     for await (const frame of frames) {
       if (frame.hb) {
@@ -1164,7 +1175,7 @@ export class Sandbox {
       ...options,
       body: request,
     });
-    return new Sandbox(this.#http, view);
+    return new Sandbox(this.#http, view, this.workdir);
   }
 
   /**

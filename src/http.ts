@@ -444,6 +444,8 @@ export class CreateosSandboxHttp {
     const init: RequestInit & { duplex?: "half" } = {
       method: prepared.method,
       headers: prepared.headers,
+      // Never forward API credentials or command stdin to a redirected endpoint.
+      redirect: "error",
     };
     if (prepared.body !== undefined) {
       init.body = prepared.body;

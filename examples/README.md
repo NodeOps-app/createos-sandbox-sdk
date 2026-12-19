@@ -83,7 +83,7 @@ bun 01-hello-world/index.ts
 | 57 | [57-sandbox-access-token](57-sandbox-access-token/) | Delegate one sandbox to a worker, inspect and rotate its token, then revoke it. | createSandbox, createAccessToken, withAccessToken, runCommand, getAccessToken, rotateAccessToken, disableAccessToken, destroy | — |
 | 58 | [58-reusable-snapshots](58-reusable-snapshots/) | Capture a reusable disk snapshot, wait until it is ready, and restore a new sandbox from it. | createSandbox, createSnapshot, snapshots.get, snapshots.delete, destroy | — |
 | 59 | [59-checkpoints](59-checkpoints/) | Checkpoint one sandbox directory, modify it, then restore its previous contents. | createSandbox, checkpoints.create, checkpoints.list, checkpoints.restore, checkpoints.delete, destroy | — |
-| 60 | [60-private-git-repository](60-private-git-repository/) | Shallow-clone a private GitHub repository with command-scoped credentials and automatic cleanup. | createSandbox, runCommand, destroy | extra |
+| 60 | [60-private-git-repository](60-private-git-repository/) | Create a sandbox from a private GitHub source with command-scoped credentials and automatic cleanup. | createSandbox, runCommand, destroy | extra |
 
 Setup `extra` = needs an external service or extra secrets; excluded from CI.
 

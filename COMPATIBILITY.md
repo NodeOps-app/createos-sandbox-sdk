@@ -21,6 +21,13 @@ wire-faithful to the server at the audit above — field names, types, and
 Endpoints the SDK does not model (next two sections) are a coverage
 choice, not a fidelity failure, and do not move this checkpoint.
 
+## SDK-only Git initialization (0.9.0)
+
+`CreateSandboxRequest.source` is an SDK option, excluded from the create
+request body. It composes the existing create, command, and destroy APIs
+to clone into `/workspace/repo` before returning. It introduces no server
+field and does not change the control-plane audit checkpoint above.
+
 ## Endpoints not modeled
 
 `POST /v1/sandboxes/:id/tunnel/:port` — keyless port-forward (HTTP

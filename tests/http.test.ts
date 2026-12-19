@@ -998,3 +998,27 @@ describe("observability hooks", () => {
     await expect(iterator.next()).resolves.toEqual({ done: true, value: undefined });
   });
 });
+
+test("buffered and streamed API requests reject redirects before forwarding credentials", async () => {
+  const requests: RequestInit[] = [];
+  const client = makeClient((_url, init) => {
+    requests.push(init);
+    expect(init.redirect).toBe("error");
+    return Promise.reject(new TypeError("redirect refused"));
+  });
+  await expect(
+    client.http.request("POST", "/v1/sandboxes/sb_1/exec", {
+      body: { stdin: "offline-value" },
+      retry: false,
+    }),
+  ).rejects.toBeInstanceOf(CreateosSandboxConnectionError);
+  try {
+    for await (const frame of client.http.stream("POST", "/v1/sandboxes/sb_1/exec", {
+      body: { stdin: "offline-value" },
+    }))
+      expect(frame).toBeUndefined();
+  } catch (error) {
+    expect(error).toBeInstanceOf(CreateosSandboxConnectionError);
+  }
+  expect(requests).toHaveLength(2);
+});

@@ -46,6 +46,11 @@ replayed.
 
 ---
 
+## API redirects
+
+API requests reject redirects so authentication headers and command input stay
+on the configured endpoint. Set `baseUrl` to the final API URL.
+
 ## Backoff and jitter
 
 Between retry attempts the SDK sleeps for a computed delay. The formula
@@ -182,6 +187,13 @@ total.
 
 When the timeout elapses, the SDK throws `CreateosSandboxTimeoutError` with a
 message like `Request timed out after 60000ms: GET /v1/sandboxes`.
+
+Git source initialization resolves its clone timeout from the per-call
+`timeoutMs`, then an explicitly configured client timeout, then a clone default
+of 180 000 ms. Zero disables the clone timeout. If initialization times out or
+is aborted, the SDK requests sandbox destruction with a separate cleanup budget,
+then throws a sanitized timeout error or `AbortError` without the original
+credentialed error as a cause.
 
 ### Wait timeout
 

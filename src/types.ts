@@ -194,8 +194,24 @@ export interface NetworkEntry {
   id: string;
 }
 
-/** Body of `POST /v1/sandboxes`. Supply `shape` + `rootfs`, or `snapshot_id`. */
+/** Git repository cloned by the SDK into `/workspace/repo` after creation. */
+export interface GitSource {
+  /** Source kind. */
+  type: "git";
+  /** HTTPS clone URL without credentials, query parameters, or fragments. */
+  url: string;
+  /** HTTP username. Defaults to `x-access-token` when password is supplied. */
+  username?: string;
+  /** Token or password, passed only through the clone command's stdin. */
+  password?: string;
+  /** Shallow history depth. Defaults to 1; must be a positive 32-bit integer. */
+  depth?: number;
+}
+
+/** Sandbox settings plus optional SDK-only Git initialization. */
 export interface CreateSandboxRequest {
+  /** SDK-only Git initialization. Requires Git and CA certificates in the rootfs. */
+  source?: GitSource;
   /** Owned ready reusable snapshot to restore. Cannot be combined with `rootfs`. */
   snapshot_id?: string;
   /** Required for ordinary creates; optional for snapshot restores. */
@@ -554,6 +570,8 @@ export interface ExecStreamFrame {
 
 /** Per-call options for `Sandbox.runCommand` / `Sandbox.streamCommand`. */
 export interface ExecOptions extends RequestOptions {
+  /** SDK-only absolute working directory; overrides the source handle default. */
+  cwd?: string;
   /** Optional stdin passed to the process. Empty string means `/dev/null`. */
   stdin?: string;
   /** Per-command env overrides. Keys must be declared in sandbox `envs` at creation/fork time. */
