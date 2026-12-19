@@ -54,9 +54,10 @@ describe("resolveConfig — sources and precedence", () => {
     expect(cfg.baseUrl).toBe("https://api.test");
   });
 
-  test("default user-agent embeds the package VERSION", () => {
+  test("default user-agent embeds the package VERSION", async () => {
     const cfg = resolveConfig({ baseUrl: "https://api.test", fetch: fetchStub });
-    expect(VERSION).toBe("0.8.5");
+    const pkg = await Bun.file(new URL("../package.json", import.meta.url)).json();
+    expect(VERSION).toBe(pkg.version);
     expect(cfg.userAgent.startsWith(`createos-sandbox-sdk/${VERSION} `)).toBe(true);
   });
 });

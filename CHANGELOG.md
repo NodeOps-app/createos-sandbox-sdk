@@ -20,6 +20,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Add create-time Git sources with credential-safe cloning and cleanup on initialization
+  failure. Prepare the `0.9.0` minor release.
 - Optional sandbox expiry through `CreateSandboxRequest.timeout_minutes`, with
   `expires_at` response fields and an optional final-minute SIGTERM warning.
 - Checkpoint create, list, restore, and delete operations through
@@ -32,7 +34,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- Set the next package version and default user agent to `0.8.4`.
+- Set the next package version and default user agent to `0.9.0`.
 
 ## [0.8.1] — 2026-08-13
 

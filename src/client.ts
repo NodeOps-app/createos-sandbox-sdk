@@ -5,6 +5,7 @@ import { resolveConfig } from "./config.js";
 import { errorFromResponse } from "./errors.js";
 import { encodePath, CreateosSandboxHttp } from "./http.js";
 import { Sandbox } from "./sandbox.js";
+import { prepareGitSource, initializeGitSource } from "./git-source.js";
 import type {
   CreateSandboxOptions,
   CreateSandboxRequest,
@@ -630,8 +631,8 @@ export class CreateosSandboxClient {
   // ── sandboxes ─────────────────────────────────────────────────────────
 
   /**
-   * Creates a sandbox and, by default, waits until it is `running`.
-   * Pass `{ wait: false }` to return as soon as the row exists.
+   * Creates a running sandbox and initializes an optional Git source before returning.
+   * Git source settings are SDK-only and never sent in the create API body.
    *
    * @throws {CreateosSandboxValidationError} when shape or rootfs are unknown.
    * @throws {CreateosSandboxAuthError} when the API key is missing or revoked.
@@ -660,9 +661,13 @@ export class CreateosSandboxClient {
     // extra round-trip. `wait` / `waitTimeoutMs` are accepted but deprecated
     // no-ops for this reason; bound the call with `timeoutMs` / `signal`.
     const { wait: _wait, waitTimeoutMs: _waitTimeoutMs, ...reqOptions } = options;
+    const { source, ...body } = request;
+    if (source && request.snapshot_id)
+      throw new TypeError("Git source cannot be combined with snapshot_id");
+    const gitSource = source === undefined ? undefined : prepareGitSource(source, this.baseUrl);
     const created = await this.http.request<CreateSandboxResponse>("POST", "/v1/sandboxes", {
       ...reqOptions,
-      body: request,
+      body,
     });
     // CreateSandboxResponse carries the operational fields (id, ip, shape,
     // ingress_url_template, …) but omits the SandboxView-only `status` and
@@ -675,7 +680,9 @@ export class CreateosSandboxClient {
       status: "running",
       ingress_enabled: request.ingress_enabled ?? false,
     };
-    return new Sandbox(this.http, seeded);
+    const sandbox = new Sandbox(this.http, seeded);
+    if (gitSource) await initializeGitSource(sandbox, gitSource, reqOptions);
+    return sandbox;
   }
 
   /**

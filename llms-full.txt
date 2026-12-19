@@ -191,6 +191,33 @@ typecheck, tests, docs-sync).
 
 See [LICENSE](LICENSE).
 
+## Create from a Git repository
+
+Pass a Git source to the create request. The SDK clones into `/workspace/repo`
+before returning the handle, excludes source settings from the create API body,
+and attempts sandbox destruction if cloning fails. Both API and clone URLs must
+use HTTPS. The root filesystem must include Git and CA certificates (`devbox:1`
+does). Credentials are supplied only through clone-command stdin; raw clone
+errors are withheld.
+
+```ts
+import { Sandbox } from "@nodeops-createos/sandbox";
+
+const sandbox = await Sandbox.create({
+  shape: "s-1vcpu-1gb", rootfs: "devbox:1",
+  source: {
+    type: "git", url: "https://github.com/your-org/private-repo.git",
+    username: "x-access-token", password: process.env.GIT_ACCESS_TOKEN!, depth: 1,
+  },
+});
+// The repository is ready at /workspace/repo. Destroy the handle when finished.
+await sandbox.destroy();
+```
+
+Requires the upcoming `0.9.0` SDK release; until it is published, use the source
+checkout. See the [runnable example](examples/60-private-git-repository/README.md) for setup, credential handling, and
+cleanup. Omit credentials for public HTTPS repositories.
+
 
 ---
 
@@ -6660,7 +6687,7 @@ Runnable, self-contained programs — one per directory under [`examples/`](../e
 | 57 | [57-sandbox-access-token](../examples/57-sandbox-access-token/) | Delegate one sandbox to a worker, inspect and rotate its token, then revoke it. | — |
 | 58 | [58-reusable-snapshots](../examples/58-reusable-snapshots/) | Capture a reusable disk snapshot, wait until it is ready, and restore a new sandbox from it. | — |
 | 59 | [59-checkpoints](../examples/59-checkpoints/) | Checkpoint one sandbox directory, modify it, then restore its previous contents. | — |
-| 60 | [60-private-git-repository](../examples/60-private-git-repository/) | Shallow-clone a private GitHub repository with command-scoped credentials and automatic cleanup. | extra setup |
+| 60 | [60-private-git-repository](../examples/60-private-git-repository/) | Create a sandbox from a private GitHub source with command-scoped credentials and automatic cleanup. | extra setup |
 
 ## Disks, networks & templates
 
@@ -6829,7 +6856,7 @@ Runnable, one per directory. Machine-readable index: [examples/manifest.json](ex
 - [57-sandbox-access-token](examples/57-sandbox-access-token/) — Delegate one sandbox to a worker, inspect and rotate its token, then revoke it.
 - [58-reusable-snapshots](examples/58-reusable-snapshots/) — Capture a reusable disk snapshot, wait until it is ready, and restore a new sandbox from it.
 - [59-checkpoints](examples/59-checkpoints/) — Checkpoint one sandbox directory, modify it, then restore its previous contents.
-- [60-private-git-repository](examples/60-private-git-repository/) — Shallow-clone a private GitHub repository with command-scoped credentials and automatic cleanup.
+- [60-private-git-repository](examples/60-private-git-repository/) — Create a sandbox from a private GitHub source with command-scoped credentials and automatic cleanup.
 <!-- END GENERATED: examples -->
 
 ## Surface highlights
