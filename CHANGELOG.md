@@ -23,12 +23,12 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Add archive sources for TAR, tar.gz/tgz, and ZIP with stdin-only signed URLs,
   validated staged extraction, limits, cleanup, and the repository working directory.
 - Add Git `revision` selection for branches, tags, and full commit IDs with detached
-  checkout at the configured depth. Prepare the `0.10.0` minor release.
+  checkout at the configured depth.
 
 - Default source-created handles to `/workspace/repo` for buffered commands,
   streams, and managed processes; add SDK-side per-command directory overrides.
 - Add create-time Git sources with credential-safe cloning and cleanup on initialization
-  failure. Prepare the `0.9.0` minor release.
+  failure.
 - Optional sandbox expiry through `CreateSandboxRequest.timeout_minutes`, with
   `expires_at` response fields and an optional final-minute SIGTERM warning.
 - Checkpoint create, list, restore, and delete operations through

@@ -53,5 +53,5 @@ is preserved by delegated handles and forks, and is not restored when connecting
 to an existing sandbox by ID. File-transfer paths keep their existing behavior.
 
 Set `GIT_REVISION` to select a branch, tag, or full commit ID. Omit it to clone the
-default branch. Explicit revisions use detached HEAD and require SDK `0.10.0`.
+default branch. Explicit revisions use detached HEAD and require SDK `0.9.0`.
 The configured shallow depth also applies when fetching a revision.

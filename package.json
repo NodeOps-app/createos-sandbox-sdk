@@ -1,6 +1,6 @@
 {
   "name": "@nodeops-createos/sandbox",
-  "version": "0.10.0",
+  "version": "0.9.0",
   "description": "Isolated sandboxes for AI agents and untrusted code: create, run commands, egress allowlist, pause/resume/fork, destroy. TypeScript SDK for CreateOS Sandbox.",
   "keywords": [
     "agent",

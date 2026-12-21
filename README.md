@@ -217,7 +217,7 @@ to an existing sandbox by ID. File-transfer paths keep their existing behavior.
 
 ## Archive sources and Git revisions
 
-Archive initialization and Git revision selection require SDK `0.10.0` or newer.
+Archive initialization and Git revision selection require SDK `0.9.0` or newer.
 A Git source accepts `revision` for a branch, tag, or full commit ID; an explicit
 revision is fetched at the configured depth and checked out in detached HEAD.
 

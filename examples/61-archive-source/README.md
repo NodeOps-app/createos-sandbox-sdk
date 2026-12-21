@@ -33,5 +33,5 @@ Commands, streams, and managed processes default to `/workspace/repo`; per-call
 working directories still override it. Initialization failure requests sandbox
 destruction. The caller destroys a successful handle in `finally`.
 
-Requires TypeScript SDK `0.10.0` or newer. Run this checkout when that version is
+Requires TypeScript SDK `0.9.0` or newer. Run this checkout when that version is
 not available from your package registry.
