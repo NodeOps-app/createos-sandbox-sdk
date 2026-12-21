@@ -181,3 +181,62 @@ typecheck, tests, docs-sync).
 ## License
 
 See [LICENSE](LICENSE).
+
+## Create from a Git repository
+
+Pass a Git source to the create request. The SDK clones into `/workspace/repo`
+before returning the handle, excludes source settings from the create API body,
+and attempts sandbox destruction if cloning fails. Both API and clone URLs must
+use HTTPS. The root filesystem must include Git and CA certificates (`devbox:1`
+does). Credentials are supplied only through clone-command stdin; raw clone
+errors are withheld.
+
+```ts
+import { Sandbox } from "@nodeops-createos/sandbox";
+
+const sandbox = await Sandbox.create({
+  shape: "s-1vcpu-1gb", rootfs: "devbox:1",
+  source: {
+    type: "git", url: "https://github.com/your-org/private-repo.git",
+    username: "x-access-token", password: process.env.GIT_ACCESS_TOKEN!, depth: 1,
+  },
+});
+// The repository is ready at /workspace/repo. Destroy the handle when finished.
+await sandbox.destroy();
+```
+
+Requires the `0.9.0` SDK release; until it is published, use the source
+checkout. See the [runnable example](examples/60-private-git-repository/README.md) for setup, credential handling, and
+cleanup. Omit credentials for public HTTPS repositories.
+
+Sandboxes created from a Git source default commands, streams, and managed
+processes to `/workspace/repo`. A per-command absolute working directory
+overrides this default for that call. The default belongs to the SDK handle,
+is preserved by delegated handles and forks, and is not restored when connecting
+to an existing sandbox by ID. File-transfer paths keep their existing behavior.
+
+## Archive sources and Git revisions
+
+Archive initialization and Git revision selection require SDK `0.9.0` or newer.
+A Git source accepts `revision` for a branch, tag, or full commit ID; an explicit
+revision is fetched at the configured depth and checked out in detached HEAD.
+
+```ts
+const sandbox = await Sandbox.create({
+  shape: "s-1vcpu-1gb", rootfs: "devbox:1",
+  source: { type: "archive", url: "https://example.com/project.tar.gz" },
+});
+try {
+  await sandbox.runCommand("ls"); // /workspace/repo
+} finally {
+  await sandbox.destroy();
+}
+```
+
+Archives support TAR, tar.gz/tgz, and ZIP. The image needs Python 3 and CA
+certificates. `stripComponents` removes 0–32 leading path components (default 0).
+Signed URL queries are supported and sent only through initialization stdin.
+Downloads are capped at 100 MiB, expanded data at 512 MiB, and entries at 10,000.
+Links, traversal, absolute paths, and special files are rejected. Failed
+initialization requests cleanup; a successful handle belongs to the caller.
+See the [archive example](examples/61-archive-source/README.md) for a runnable URL.

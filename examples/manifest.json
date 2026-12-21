@@ -1,5 +1,5 @@
 {
-  "$comment": "Canonical index of SDK examples. Source of truth for examples/README.md and ../llms.txt — regenerate those with `bun run scripts/gen-docs.mjs` after editing this file. ci=false means the example is excluded from the nightly examples workflow because it needs an external paid service or extra secrets (see `status`).",
+  "$comment": "Canonical index of SDK examples. Source of truth for examples/README.md and ../llms.txt \u2014 regenerate those with `bun run scripts/gen-docs.mjs` after editing this file. ci=false means the example is excluded from the nightly examples workflow because it needs an external paid service or extra secrets (see `status`).",
   "examples": [
     {
       "id": "01",
@@ -692,7 +692,7 @@
       "slug": "python-pdf-extractor",
       "dir": "41-python-pdf-extractor",
       "title": "Python PDF form extractor",
-      "summary": "Upload a fillable PDF into a sandbox, pip-install PyMuPDF, extract every form-field name and value to JSON, and download the result — no external API required.",
+      "summary": "Upload a fillable PDF into a sandbox, pip-install PyMuPDF, extract every form-field name and value to JSON, and download the result \u2014 no external API required.",
       "primitives": ["createSandbox", "files.upload", "runCommand", "destroy"],
       "deps": [],
       "env": ["CREATEOS_SANDBOX_API_KEY", "CREATEOS_SANDBOX_BASE_URL"],
@@ -705,7 +705,7 @@
       "slug": "doc-to-markdown",
       "dir": "42-doc-to-markdown",
       "title": "Python doc to Markdown converter",
-      "summary": "Upload a local document (HTML, DOCX, PDF, …) into a createos-sandbox sandbox, convert it to Markdown with Microsoft MarkItDown (pip-installed inside the guest), and download the result.",
+      "summary": "Upload a local document (HTML, DOCX, PDF, \u2026) into a createos-sandbox sandbox, convert it to Markdown with Microsoft MarkItDown (pip-installed inside the guest), and download the result.",
       "primitives": ["createSandbox", "files.upload", "runCommand", "files.download", "destroy"],
       "deps": [],
       "env": ["CREATEOS_SANDBOX_API_KEY", "CREATEOS_SANDBOX_BASE_URL"],
@@ -818,7 +818,7 @@
       "slug": "agent-governance-mesh",
       "dir": "48-agent-governance-mesh",
       "title": "Agent governance mesh (Microsoft AGT)",
-      "summary": "Enforce the Microsoft Agent Governance Toolkit across a fleet of networked sandboxes: a policy-engine gov sandbox governs egress-locked agents over a private overlay, with prompt-injection detection, an OWASP prompt-defense gate, a tamper-evident audit log on an S3 disk, a live ingress dashboard, and an SRE kill-switch — provisioning template + network + disk fresh and reaping them all on exit.",
+      "summary": "Enforce the Microsoft Agent Governance Toolkit across a fleet of networked sandboxes: a policy-engine gov sandbox governs egress-locked agents over a private overlay, with prompt-injection detection, an OWASP prompt-defense gate, a tamper-evident audit log on an S3 disk, a live ingress dashboard, and an SRE kill-switch \u2014 provisioning template + network + disk fresh and reaping them all on exit.",
       "primitives": [
         "templates.create",
         "templates.delete",
@@ -861,7 +861,7 @@
       "slug": "egress-locked-agent-worker",
       "dir": "49-egress-locked-agent-worker",
       "title": "Egress-locked agent worker",
-      "summary": "Back a Claude Managed Agent with a persistent sandbox whose egress is locked to an allowlist — tool calls reach a co-located private service but cannot exfiltrate to the public internet.",
+      "summary": "Back a Claude Managed Agent with a persistent sandbox whose egress is locked to an allowlist \u2014 tool calls reach a co-located private service but cannot exfiltrate to the public internet.",
       "primitives": [
         "createSandbox",
         "runCommand",
@@ -895,7 +895,7 @@
       "entry": "index.ts",
       "ci": false,
       "status": "requires-extra-setup",
-      "notes": "Needs Anthropic managed-agents access (organization key only — no environment key)."
+      "notes": "Needs Anthropic managed-agents access (organization key only \u2014 no environment key)."
     },
     {
       "id": "51",
@@ -909,14 +909,14 @@
       "entry": "index.ts",
       "ci": false,
       "status": "requires-extra-setup",
-      "notes": "Needs Anthropic managed-agents access (organization key only — no environment key)."
+      "notes": "Needs Anthropic managed-agents access (organization key only \u2014 no environment key)."
     },
     {
       "id": "52",
       "slug": "self-signal-pause-delete",
       "dir": "52-self-signal-pause-delete",
       "title": "Self-signal: pause or delete from inside",
-      "summary": "A workload running inside a sandbox pauses or deletes its own sandbox with selfPause() / selfDelete() — no client or credentials, via a loopback agent reachable only from inside.",
+      "summary": "A workload running inside a sandbox pauses or deletes its own sandbox with selfPause() / selfDelete() \u2014 no client or credentials, via a loopback agent reachable only from inside.",
       "primitives": [
         "createSandbox",
         "files.upload",
@@ -1078,18 +1078,37 @@
       "slug": "private-git-repository",
       "dir": "60-private-git-repository",
       "title": "Clone a private Git repository",
-      "summary": "Shallow-clone a private GitHub repository with command-scoped credentials and automatic cleanup.",
+      "summary": "Create a private Git source at its default branch, a named revision, or a full commit with command-scoped credentials.",
       "primitives": ["createSandbox", "runCommand", "destroy"],
       "deps": [],
       "env": [
         "CREATEOS_SANDBOX_API_KEY",
         "CREATEOS_SANDBOX_BASE_URL",
         "GIT_REPO_URL",
-        "GIT_ACCESS_TOKEN"
+        "GIT_ACCESS_TOKEN",
+        "GIT_REVISION"
       ],
       "entry": "index.ts",
       "ci": false,
       "status": "requires-private-repository-token"
+    },
+    {
+      "id": "61",
+      "slug": "archive-source",
+      "dir": "61-archive-source",
+      "title": "Create from an archive",
+      "summary": "Initialize a sandbox from a TAR, tar.gz/tgz, or ZIP archive and use its default project working directory.",
+      "primitives": ["createSandbox", "runCommand", "destroy"],
+      "deps": [],
+      "env": [
+        "CREATEOS_SANDBOX_API_KEY",
+        "CREATEOS_SANDBOX_BASE_URL",
+        "ARCHIVE_URL",
+        "ARCHIVE_STRIP_COMPONENTS"
+      ],
+      "entry": "index.ts",
+      "ci": true,
+      "status": "stable"
     }
   ]
 }

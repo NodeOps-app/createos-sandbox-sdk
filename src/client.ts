@@ -5,6 +5,8 @@ import { resolveConfig } from "./config.js";
 import { errorFromResponse } from "./errors.js";
 import { encodePath, CreateosSandboxHttp } from "./http.js";
 import { Sandbox } from "./sandbox.js";
+import { prepareGitSource, initializeGitSource } from "./git-source.js";
+import { prepareArchiveSource, initializeArchiveSource } from "./archive-source.js";
 import type {
   CreateSandboxOptions,
   CreateSandboxRequest,
@@ -463,6 +465,7 @@ export class SnapshotsApi {
  * const sandbox = await box.createSandbox({ shape: "s-1vcpu-256mb", rootfs: "devbox:1" });
  */
 export class CreateosSandboxClient {
+  readonly #sourceTimeoutMs: number;
   /** Low-level transport. An escape hatch for requests the SDK does not model. */
   readonly http: CreateosSandboxHttp;
   /** Template (custom rootfs) operations. */
@@ -475,6 +478,7 @@ export class CreateosSandboxClient {
   readonly snapshots: SnapshotsApi;
 
   constructor(options: CreateosSandboxClientOptions = {}) {
+    this.#sourceTimeoutMs = options.timeoutMs ?? 180_000;
     this.http = new CreateosSandboxHttp(resolveConfig(options));
     this.templates = new TemplatesApi(this.http);
     this.networks = new NetworksApi(this.http);
@@ -630,8 +634,8 @@ export class CreateosSandboxClient {
   // ── sandboxes ─────────────────────────────────────────────────────────
 
   /**
-   * Creates a sandbox and, by default, waits until it is `running`.
-   * Pass `{ wait: false }` to return as soon as the row exists.
+   * Creates a running sandbox and initializes an optional project source before returning.
+   * Source settings are SDK-only and never sent in the create API body.
    *
    * @throws {CreateosSandboxValidationError} when shape or rootfs are unknown.
    * @throws {CreateosSandboxAuthError} when the API key is missing or revoked.
@@ -660,9 +664,18 @@ export class CreateosSandboxClient {
     // extra round-trip. `wait` / `waitTimeoutMs` are accepted but deprecated
     // no-ops for this reason; bound the call with `timeoutMs` / `signal`.
     const { wait: _wait, waitTimeoutMs: _waitTimeoutMs, ...reqOptions } = options;
+    const { source, ...body } = request;
+    if (source && request.snapshot_id)
+      throw new TypeError("Source cannot be combined with snapshot_id");
+    const archiveSource =
+      source?.type === "archive" ? prepareArchiveSource(source, this.baseUrl) : undefined;
+    const gitSource =
+      source === undefined || source.type === "archive"
+        ? undefined
+        : prepareGitSource(source, this.baseUrl);
     const created = await this.http.request<CreateSandboxResponse>("POST", "/v1/sandboxes", {
       ...reqOptions,
-      body: request,
+      body,
     });
     // CreateSandboxResponse carries the operational fields (id, ip, shape,
     // ingress_url_template, …) but omits the SandboxView-only `status` and
@@ -675,7 +688,22 @@ export class CreateosSandboxClient {
       status: "running",
       ingress_enabled: request.ingress_enabled ?? false,
     };
-    return new Sandbox(this.http, seeded);
+    const sandbox = new Sandbox(this.http, seeded);
+    if (archiveSource) {
+      await initializeArchiveSource(sandbox, archiveSource, {
+        ...reqOptions,
+        timeoutMs: reqOptions.timeoutMs ?? this.#sourceTimeoutMs,
+      });
+      return new Sandbox(this.http, seeded, "/workspace/repo");
+    }
+    if (gitSource) {
+      await initializeGitSource(sandbox, gitSource, {
+        ...reqOptions,
+        timeoutMs: reqOptions.timeoutMs ?? this.#sourceTimeoutMs,
+      });
+      return new Sandbox(this.http, seeded, "/workspace/repo");
+    }
+    return sandbox;
   }
 
   /**

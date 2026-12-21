@@ -194,8 +194,38 @@ export interface NetworkEntry {
   id: string;
 }
 
-/** Body of `POST /v1/sandboxes`. Supply `shape` + `rootfs`, or `snapshot_id`. */
+/** Git repository cloned by the SDK into `/workspace/repo` after creation. */
+export interface GitSource {
+  /** Source kind. */
+  type: "git";
+  /** HTTPS clone URL without credentials, query parameters, or fragments. */
+  url: string;
+  /** HTTP username. Defaults to `x-access-token` when password is supplied. */
+  username?: string;
+  /** Token or password, passed only through the clone command's stdin. */
+  password?: string;
+  /** Branch, tag, or full commit ID. Explicit revisions check out detached HEAD. */
+  revision?: string;
+  /** Shallow history depth. Defaults to 1; must be a positive 32-bit integer. */
+  depth?: number;
+}
+
+/** Archive extracted by the SDK into `/workspace/repo` before creation returns. */
+export interface ArchiveSource {
+  type: "archive";
+  /** HTTPS TAR, tar.gz/tgz, or ZIP URL. Signed query parameters are supported. */
+  url: string;
+  /** Number of leading path components to remove (0–32). Defaults to zero. */
+  stripComponents?: number;
+}
+
+/** SDK-only project initialization. */
+export type SandboxSource = GitSource | ArchiveSource;
+
+/** Sandbox settings plus optional SDK-only project initialization. */
 export interface CreateSandboxRequest {
+  /** SDK-only initialization. Git needs Git; archives need Python 3. Both need CA certificates. */
+  source?: SandboxSource;
   /** Owned ready reusable snapshot to restore. Cannot be combined with `rootfs`. */
   snapshot_id?: string;
   /** Required for ordinary creates; optional for snapshot restores. */
@@ -554,6 +584,8 @@ export interface ExecStreamFrame {
 
 /** Per-call options for `Sandbox.runCommand` / `Sandbox.streamCommand`. */
 export interface ExecOptions extends RequestOptions {
+  /** SDK-only absolute working directory; overrides the source handle default. */
+  cwd?: string;
   /** Optional stdin passed to the process. Empty string means `/dev/null`. */
   stdin?: string;
   /** Per-command env overrides. Keys must be declared in sandbox `envs` at creation/fork time. */

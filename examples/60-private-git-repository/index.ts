@@ -1,51 +1,37 @@
-/** Clone a private GitHub repository using a token passed only to one command. */
-import { CreateosSandboxClient } from "createos-sandbox-sdk";
-import { cloneScript, repositoryUrl, requireHttpsApiUrl, requireCommandSuccess } from "./clone.ts";
+/** Create a sandbox from a private GitHub source, inspect it, and clean up. */
+import { Sandbox } from "createos-sandbox-sdk";
 
-const repo = repositoryUrl(process.env.GIT_REPO_URL ?? "");
-const token = process.env.GIT_ACCESS_TOKEN;
-if (!token || /[\r\n]/.test(token)) {
-  throw new Error("Set GIT_ACCESS_TOKEN to a single-line GitHub token with repository read access");
-}
+const revision = process.env.GIT_REVISION;
 
-const client = new CreateosSandboxClient();
-requireHttpsApiUrl(client.baseUrl);
-const sandbox = await client.createSandbox({
+const sandbox = await Sandbox.create({
   shape: "s-1vcpu-1gb",
   rootfs: "devbox:1",
-  labels: { example: "private-git-repository" },
   timeout_minutes: 10,
+  source: {
+    type: "git",
+    url: process.env.GIT_REPO_URL ?? "",
+    username: "x-access-token",
+    password: process.env.GIT_ACCESS_TOKEN ?? "",
+    depth: 1,
+    ...(revision === undefined ? {} : { revision }),
+  },
 });
 console.log(`created: ${sandbox.id}`);
 
 try {
-  // Install prerequisites before sending the repository token into the sandbox.
-  const setup = await sandbox.runCommand(
-    "sh",
-    [
-      "-c",
-      "command -v git >/dev/null || (apt-get update -qq && apt-get install -y --no-install-recommends git ca-certificates -qq)",
-    ],
-    { timeoutMs: 180_000 },
-  );
-  requireCommandSuccess(setup.result);
-
-  const cloned = await sandbox.runCommand(
-    "sh",
-    ["-c", cloneScript, "private-git-clone", repo, "/workspace/repo"],
-    {
-      stdin: `${token}\n`,
-      timeoutMs: 180_000,
-    },
-  );
-  // Avoid printing raw Git output or API error bodies from a credentialed command.
-  requireCommandSuccess(cloned.result);
+  // Commands default to /workspace/repo; an override applies only to this call.
+  const location = await sandbox.runCommand("pwd", [], { cwd: "/tmp" });
+  if (
+    location.result.exit_code !== 0 ||
+    location.result.error ||
+    location.result.stdout.trim() !== "/tmp"
+  )
+    throw new Error("Working directory override failed");
+  const result = await sandbox.runCommand("git", ["status", "--short"]);
+  if (result.result.exit_code !== 0 || result.result.error)
+    throw new Error("Repository inspection failed");
   console.log("Private repository cloned into /workspace/repo");
-  // Run subsequent build or analysis commands here, without the token.
-} catch {
-  throw new Error(
-    "Private repository example failed; check configuration and sandbox connectivity",
-  );
+  // Run your build or analysis commands here. They do not receive the Git token.
 } finally {
   await sandbox.destroy();
   console.log(`destroyed: ${sandbox.id}`);

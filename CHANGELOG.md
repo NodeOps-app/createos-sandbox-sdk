@@ -20,6 +20,15 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Add archive sources for TAR, tar.gz/tgz, and ZIP with stdin-only signed URLs,
+  validated staged extraction, limits, cleanup, and the repository working directory.
+- Add Git `revision` selection for branches, tags, and full commit IDs with detached
+  checkout at the configured depth.
+
+- Default source-created handles to `/workspace/repo` for buffered commands,
+  streams, and managed processes; add SDK-side per-command directory overrides.
+- Add create-time Git sources with credential-safe cloning and cleanup on initialization
+  failure.
 - Optional sandbox expiry through `CreateSandboxRequest.timeout_minutes`, with
   `expires_at` response fields and an optional final-minute SIGTERM warning.
 - Checkpoint create, list, restore, and delete operations through
@@ -30,9 +39,16 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Reusable disk and full snapshot create, get, list, iterate, and delete operations,
   plus sandbox restoration through `CreateSandboxRequest.snapshot_id`.
 
+### Fixed
+
+- Validate parsed Git URL credentials, anchor Git credential prompts, and resolve
+  working directories physically through symlinks.
+- Honor explicit client clone deadlines, preserve sanitized timeout and abort
+  error types after cleanup, and reject API redirects.
+
 ### Changed
 
-- Set the next package version and default user agent to `0.8.4`.
+- Set the next package version and default user agent to `0.9.0`.
 
 ## [0.8.1] — 2026-08-13
 
