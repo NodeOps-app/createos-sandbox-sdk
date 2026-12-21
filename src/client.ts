@@ -6,6 +6,7 @@ import { errorFromResponse } from "./errors.js";
 import { encodePath, CreateosSandboxHttp } from "./http.js";
 import { Sandbox } from "./sandbox.js";
 import { prepareGitSource, initializeGitSource } from "./git-source.js";
+import { prepareArchiveSource, initializeArchiveSource } from "./archive-source.js";
 import type {
   CreateSandboxOptions,
   CreateSandboxRequest,
@@ -464,7 +465,7 @@ export class SnapshotsApi {
  * const sandbox = await box.createSandbox({ shape: "s-1vcpu-256mb", rootfs: "devbox:1" });
  */
 export class CreateosSandboxClient {
-  readonly #gitSourceTimeoutMs: number;
+  readonly #sourceTimeoutMs: number;
   /** Low-level transport. An escape hatch for requests the SDK does not model. */
   readonly http: CreateosSandboxHttp;
   /** Template (custom rootfs) operations. */
@@ -477,7 +478,7 @@ export class CreateosSandboxClient {
   readonly snapshots: SnapshotsApi;
 
   constructor(options: CreateosSandboxClientOptions = {}) {
-    this.#gitSourceTimeoutMs = options.timeoutMs ?? 180_000;
+    this.#sourceTimeoutMs = options.timeoutMs ?? 180_000;
     this.http = new CreateosSandboxHttp(resolveConfig(options));
     this.templates = new TemplatesApi(this.http);
     this.networks = new NetworksApi(this.http);
@@ -633,8 +634,8 @@ export class CreateosSandboxClient {
   // ── sandboxes ─────────────────────────────────────────────────────────
 
   /**
-   * Creates a running sandbox and initializes an optional Git source before returning.
-   * Git source settings are SDK-only and never sent in the create API body.
+   * Creates a running sandbox and initializes an optional project source before returning.
+   * Source settings are SDK-only and never sent in the create API body.
    *
    * @throws {CreateosSandboxValidationError} when shape or rootfs are unknown.
    * @throws {CreateosSandboxAuthError} when the API key is missing or revoked.
@@ -665,8 +666,13 @@ export class CreateosSandboxClient {
     const { wait: _wait, waitTimeoutMs: _waitTimeoutMs, ...reqOptions } = options;
     const { source, ...body } = request;
     if (source && request.snapshot_id)
-      throw new TypeError("Git source cannot be combined with snapshot_id");
-    const gitSource = source === undefined ? undefined : prepareGitSource(source, this.baseUrl);
+      throw new TypeError("Source cannot be combined with snapshot_id");
+    const archiveSource =
+      source?.type === "archive" ? prepareArchiveSource(source, this.baseUrl) : undefined;
+    const gitSource =
+      source === undefined || source.type === "archive"
+        ? undefined
+        : prepareGitSource(source, this.baseUrl);
     const created = await this.http.request<CreateSandboxResponse>("POST", "/v1/sandboxes", {
       ...reqOptions,
       body,
@@ -683,10 +689,17 @@ export class CreateosSandboxClient {
       ingress_enabled: request.ingress_enabled ?? false,
     };
     const sandbox = new Sandbox(this.http, seeded);
+    if (archiveSource) {
+      await initializeArchiveSource(sandbox, archiveSource, {
+        ...reqOptions,
+        timeoutMs: reqOptions.timeoutMs ?? this.#sourceTimeoutMs,
+      });
+      return new Sandbox(this.http, seeded, "/workspace/repo");
+    }
     if (gitSource) {
       await initializeGitSource(sandbox, gitSource, {
         ...reqOptions,
-        timeoutMs: reqOptions.timeoutMs ?? this.#gitSourceTimeoutMs,
+        timeoutMs: reqOptions.timeoutMs ?? this.#sourceTimeoutMs,
       });
       return new Sandbox(this.http, seeded, "/workspace/repo");
     }

@@ -190,3 +190,9 @@ it changes.
    behavior — not the OpenAPI spec.
 3. Update the wire-behavior / drift / coverage sections above, then bump
    the audit date and SDK version.
+
+## SDK-only archives and Git revisions (0.10.0)
+
+`ArchiveSource` and `GitSource.revision` compose existing create, command, and
+destroy endpoints. They introduce no server fields. Source settings remain
+excluded from create JSON; archive URLs and Git credentials use command stdin.

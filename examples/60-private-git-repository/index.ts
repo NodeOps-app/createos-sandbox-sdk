@@ -1,6 +1,8 @@
 /** Create a sandbox from a private GitHub source, inspect it, and clean up. */
 import { Sandbox } from "createos-sandbox-sdk";
 
+const revision = process.env.GIT_REVISION;
+
 const sandbox = await Sandbox.create({
   shape: "s-1vcpu-1gb",
   rootfs: "devbox:1",
@@ -11,6 +13,7 @@ const sandbox = await Sandbox.create({
     username: "x-access-token",
     password: process.env.GIT_ACCESS_TOKEN ?? "",
     depth: 1,
+    ...(revision === undefined ? {} : { revision }),
   },
 });
 console.log(`created: ${sandbox.id}`);

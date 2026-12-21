@@ -205,7 +205,7 @@ const sandbox = await Sandbox.create({
 await sandbox.destroy();
 ```
 
-Requires the upcoming `0.9.0` SDK release; until it is published, use the source
+Requires the `0.9.0` SDK release; until it is published, use the source
 checkout. See the [runnable example](examples/60-private-git-repository/README.md) for setup, credential handling, and
 cleanup. Omit credentials for public HTTPS repositories.
 
@@ -214,3 +214,29 @@ processes to `/workspace/repo`. A per-command absolute working directory
 overrides this default for that call. The default belongs to the SDK handle,
 is preserved by delegated handles and forks, and is not restored when connecting
 to an existing sandbox by ID. File-transfer paths keep their existing behavior.
+
+## Archive sources and Git revisions
+
+Archive initialization and Git revision selection require SDK `0.10.0` or newer.
+A Git source accepts `revision` for a branch, tag, or full commit ID; an explicit
+revision is fetched at the configured depth and checked out in detached HEAD.
+
+```ts
+const sandbox = await Sandbox.create({
+  shape: "s-1vcpu-1gb", rootfs: "devbox:1",
+  source: { type: "archive", url: "https://example.com/project.tar.gz" },
+});
+try {
+  await sandbox.runCommand("ls"); // /workspace/repo
+} finally {
+  await sandbox.destroy();
+}
+```
+
+Archives support TAR, tar.gz/tgz, and ZIP. The image needs Python 3 and CA
+certificates. `stripComponents` removes 0–32 leading path components (default 0).
+Signed URL queries are supported and sent only through initialization stdin.
+Downloads are capped at 100 MiB, expanded data at 512 MiB, and entries at 10,000.
+Links, traversal, absolute paths, and special files are rejected. Failed
+initialization requests cleanup; a successful handle belongs to the caller.
+See the [archive example](examples/61-archive-source/README.md) for a runnable URL.

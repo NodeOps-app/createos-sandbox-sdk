@@ -83,7 +83,8 @@ bun 01-hello-world/index.ts
 | 57 | [57-sandbox-access-token](57-sandbox-access-token/) | Delegate one sandbox to a worker, inspect and rotate its token, then revoke it. | createSandbox, createAccessToken, withAccessToken, runCommand, getAccessToken, rotateAccessToken, disableAccessToken, destroy | — |
 | 58 | [58-reusable-snapshots](58-reusable-snapshots/) | Capture a reusable disk snapshot, wait until it is ready, and restore a new sandbox from it. | createSandbox, createSnapshot, snapshots.get, snapshots.delete, destroy | — |
 | 59 | [59-checkpoints](59-checkpoints/) | Checkpoint one sandbox directory, modify it, then restore its previous contents. | createSandbox, checkpoints.create, checkpoints.list, checkpoints.restore, checkpoints.delete, destroy | — |
-| 60 | [60-private-git-repository](60-private-git-repository/) | Create a sandbox from a private GitHub source with command-scoped credentials and automatic cleanup. | createSandbox, runCommand, destroy | extra |
+| 60 | [60-private-git-repository](60-private-git-repository/) | Create a private Git source at its default branch, a named revision, or a full commit with command-scoped credentials. | createSandbox, runCommand, destroy | extra |
+| 61 | [61-archive-source](61-archive-source/) | Initialize a sandbox from a TAR, tar.gz/tgz, or ZIP archive and use its default project working directory. | createSandbox, runCommand, destroy | — |
 
 Setup `extra` = needs an external service or extra secrets; excluded from CI.
 

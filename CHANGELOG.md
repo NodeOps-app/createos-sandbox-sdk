@@ -20,6 +20,11 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Add archive sources for TAR, tar.gz/tgz, and ZIP with stdin-only signed URLs,
+  validated staged extraction, limits, cleanup, and the repository working directory.
+- Add Git `revision` selection for branches, tags, and full commit IDs with detached
+  checkout at the configured depth. Prepare the `0.10.0` minor release.
+
 - Default source-created handles to `/workspace/repo` for buffered commands,
   streams, and managed processes; add SDK-side per-command directory overrides.
 - Add create-time Git sources with credential-safe cloning and cleanup on initialization

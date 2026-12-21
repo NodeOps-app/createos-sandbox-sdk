@@ -7,6 +7,7 @@ interface PreparedGitSource {
   username: string;
   password: string;
   depth: number;
+  revision?: string;
 }
 
 /** Validate and copy the SDK-only source before creating a billable sandbox. */
@@ -70,10 +71,34 @@ export function prepareGitSource(source: GitSource, baseUrl: string): PreparedGi
   const depth = source.depth ?? 1;
   if (!Number.isInteger(depth) || depth < 1 || depth > 2147483647)
     throw new TypeError("Git depth must be a positive 32-bit integer");
-  return { url: url.toString(), username, password, depth };
+  const revision = source.revision;
+  if (
+    revision !== undefined &&
+    (typeof revision !== "string" ||
+      !revision ||
+      revision === "@" ||
+      revision.startsWith("-") ||
+      revision.startsWith("/") ||
+      revision.endsWith("/") ||
+      revision.endsWith(".") ||
+      revision.includes("..") ||
+      revision.includes("@{") ||
+      Array.from(revision).some(
+        (character) => character <= " " || character === "\u007f" || "~^:?*[\\".includes(character),
+      ) ||
+      revision.split("/").some((part) => !part || part.startsWith(".") || part.endsWith(".lock")))
+  )
+    throw new TypeError("Invalid Git revision; use a branch, tag, or full commit ID");
+  return {
+    url: url.toString(),
+    username,
+    password,
+    depth,
+    ...(revision === undefined ? {} : { revision }),
+  };
 }
 
-const cloneScript = String.raw`set -eu
+const cloneScript = `set -eu
 umask 077
 command -v git >/dev/null
 IFS= read -r CREATEOS_GIT_USERNAME
@@ -86,8 +111,8 @@ trap 'exit 143' TERM
 cat > "$helper_dir/askpass" <<'ASKPASS'
 #!/bin/sh
 case "$1" in
-  'Username for '*) printf '%s\n' "$CREATEOS_GIT_USERNAME" ;;
-  'Password for '*) printf '%s\n' "$CREATEOS_GIT_PASSWORD" ;;
+  'Username for '*) printf '%s\\n' "$CREATEOS_GIT_USERNAME" ;;
+  'Password for '*) printf '%s\\n' "$CREATEOS_GIT_PASSWORD" ;;
   *) exit 1 ;;
 esac
 ASKPASS
@@ -97,7 +122,32 @@ unset GIT_TRACE GIT_TRACE_PACKET GIT_TRACE_CURL GIT_CURL_VERBOSE
 export GIT_ASKPASS="$helper_dir/askpass" GIT_TERMINAL_PROMPT=0 LC_ALL=C
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 mkdir -p /workspace
-git -c credential.helper= -c http.followRedirects=false clone --depth="$2" -- "$1" /workspace/repo
+if [ -z "\${3-}" ]; then
+  git -c credential.helper= -c http.followRedirects=false clone --depth="$2" -- "$1" /workspace/repo
+else
+  mkdir /workspace/repo
+  git -C /workspace/repo init --quiet
+  git -C /workspace/repo remote add origin "$1"
+  case "$3" in
+    HEAD|refs/*)
+      git -C /workspace/repo -c credential.helper= -c http.followRedirects=false fetch --depth="$2" --no-tags origin "$3"
+      ;;
+    *)
+      is_commit=0
+      case "$3" in
+        *[!0-9a-fA-F]*) ;;
+        *) case "\${#3}" in 40|64) is_commit=1 ;; esac ;;
+      esac
+      if [ "$is_commit" = 1 ]; then
+        git -C /workspace/repo -c credential.helper= -c http.followRedirects=false fetch --depth="$2" --no-tags origin "$3"
+      else
+        git -C /workspace/repo -c credential.helper= -c http.followRedirects=false fetch --depth="$2" --no-tags origin "refs/heads/$3" ||
+          git -C /workspace/repo -c credential.helper= -c http.followRedirects=false fetch --depth="$2" --no-tags origin "refs/tags/$3"
+      fi
+      ;;
+  esac
+  git -C /workspace/repo checkout --quiet --detach FETCH_HEAD
+fi
 unset CREATEOS_GIT_USERNAME CREATEOS_GIT_PASSWORD
 `;
 
@@ -110,7 +160,14 @@ export async function initializeGitSource(
   try {
     const cloned = await sandbox.runCommand(
       "sh",
-      ["-c", cloneScript, "createos-git-source", source.url, String(source.depth)],
+      [
+        "-c",
+        cloneScript,
+        "createos-git-source",
+        source.url,
+        String(source.depth),
+        source.revision ?? "",
+      ],
       {
         ...options,
         timeoutMs: options.timeoutMs ?? 180_000,

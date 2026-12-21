@@ -69,7 +69,8 @@ Runnable, self-contained programs — one per directory under [`examples/`](../e
 | 57 | [57-sandbox-access-token](../examples/57-sandbox-access-token/) | Delegate one sandbox to a worker, inspect and rotate its token, then revoke it. | — |
 | 58 | [58-reusable-snapshots](../examples/58-reusable-snapshots/) | Capture a reusable disk snapshot, wait until it is ready, and restore a new sandbox from it. | — |
 | 59 | [59-checkpoints](../examples/59-checkpoints/) | Checkpoint one sandbox directory, modify it, then restore its previous contents. | — |
-| 60 | [60-private-git-repository](../examples/60-private-git-repository/) | Create a sandbox from a private GitHub source with command-scoped credentials and automatic cleanup. | extra setup |
+| 60 | [60-private-git-repository](../examples/60-private-git-repository/) | Create a private Git source at its default branch, a named revision, or a full commit with command-scoped credentials. | extra setup |
+| 61 | [61-archive-source](../examples/61-archive-source/) | Initialize a sandbox from a TAR, tar.gz/tgz, or ZIP archive and use its default project working directory. | — |
 
 ## Disks, networks & templates
 

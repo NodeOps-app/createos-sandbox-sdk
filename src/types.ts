@@ -204,14 +204,28 @@ export interface GitSource {
   username?: string;
   /** Token or password, passed only through the clone command's stdin. */
   password?: string;
+  /** Branch, tag, or full commit ID. Explicit revisions check out detached HEAD. */
+  revision?: string;
   /** Shallow history depth. Defaults to 1; must be a positive 32-bit integer. */
   depth?: number;
 }
 
-/** Sandbox settings plus optional SDK-only Git initialization. */
+/** Archive extracted by the SDK into `/workspace/repo` before creation returns. */
+export interface ArchiveSource {
+  type: "archive";
+  /** HTTPS TAR, tar.gz/tgz, or ZIP URL. Signed query parameters are supported. */
+  url: string;
+  /** Number of leading path components to remove (0–32). Defaults to zero. */
+  stripComponents?: number;
+}
+
+/** SDK-only project initialization. */
+export type SandboxSource = GitSource | ArchiveSource;
+
+/** Sandbox settings plus optional SDK-only project initialization. */
 export interface CreateSandboxRequest {
-  /** SDK-only Git initialization. Requires Git and CA certificates in the rootfs. */
-  source?: GitSource;
+  /** SDK-only initialization. Git needs Git; archives need Python 3. Both need CA certificates. */
+  source?: SandboxSource;
   /** Owned ready reusable snapshot to restore. Cannot be combined with `rootfs`. */
   snapshot_id?: string;
   /** Required for ordinary creates; optional for snapshot restores. */
